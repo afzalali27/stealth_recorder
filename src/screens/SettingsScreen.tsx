@@ -8,26 +8,46 @@ import {
     TextInput,
     Switch,
     Alert,
+    AppState,
     ToastAndroid,
     Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { STORAGE_KEYS, saveSetting, loadSettings as loadFromManager } from '../services/SettingsManager';
+import { NotificationListener, NotificationPermissionStatus } from '../native/NotificationListener';
+import { isCaptureEnabled, setCaptureEnabled } from '../services/NotificationService';
 import { Colors, Typography, Spacing, BorderRadius, Layout } from '../constants/styles';
 
 interface SettingsScreenProps {
     onBack: () => void;
+    onViewNotifications: () => void;
 }
 
-export default function SettingsScreen({ onBack }: SettingsScreenProps) {
+// Platform-constant, so it lives outside the component (keeps it out of effect deps).
+const NOTIFICATIONS_SUPPORTED = NotificationListener.isAvailable();
+
+export default function SettingsScreen({ onBack, onViewNotifications }: SettingsScreenProps) {
     const [callerName, setCallerName] = useState('Unknown Caller');
     const [callerNumber, setCallerNumber] = useState('+1 (555) 123-4567');
     const [defaultCamera, setDefaultCamera] = useState<'front' | 'back'>('back');
     const [appLockEnabled, setAppLockEnabled] = useState(false);
+    const [captureNotifications, setCaptureNotifications] = useState(false);
+    const [notifPermission, setNotifPermission] = useState<NotificationPermissionStatus>('unknown');
 
     useEffect(() => {
         loadSettings();
+    }, []);
+
+    // Re-check notification access when returning from the system settings screen.
+    useEffect(() => {
+        if (!NOTIFICATIONS_SUPPORTED) return;
+        const sub = AppState.addEventListener('change', (state) => {
+            if (state === 'active') {
+                NotificationListener.getPermissionStatus().then(setNotifPermission);
+            }
+        });
+        return () => sub.remove();
     }, []);
 
     const loadSettings = async () => {
@@ -37,8 +57,33 @@ export default function SettingsScreen({ onBack }: SettingsScreenProps) {
             setCallerNumber(settings.callerNumber);
             setDefaultCamera(settings.defaultCamera);
             setAppLockEnabled(settings.appLockEnabled);
+
+            if (NOTIFICATIONS_SUPPORTED) {
+                setCaptureNotifications(await isCaptureEnabled());
+                setNotifPermission(await NotificationListener.getPermissionStatus());
+            }
         } catch (error) {
             console.error('Error loading settings:', error);
+        }
+    };
+
+    const handleToggleCapture = async (value: boolean) => {
+        setCaptureNotifications(value);
+        await setCaptureEnabled(value);
+
+        if (value) {
+            const status = await NotificationListener.getPermissionStatus();
+            setNotifPermission(status);
+            if (status !== 'authorized') {
+                Alert.alert(
+                    'Notification Access Needed',
+                    'To log notifications, grant this app "Notification access" on the next screen. Nothing is sent anywhere — captures stay on this device.',
+                    [
+                        { text: 'Not now', style: 'cancel' },
+                        { text: 'Open settings', onPress: () => NotificationListener.requestPermission() },
+                    ]
+                );
+            }
         }
     };
 
@@ -167,6 +212,46 @@ export default function SettingsScreen({ onBack }: SettingsScreenProps) {
                     </View>
                 </View>
 
+                {/* Notification Capture (Android only) */}
+                {NOTIFICATIONS_SUPPORTED && (
+                    <View style={styles.section}>
+                        <Text style={styles.sectionTitle}>Notification Capture</Text>
+
+                        <View style={styles.optionRow}>
+                            <View style={{ flex: 1, marginRight: Spacing.md }}>
+                                <Text style={styles.optionLabel}>Capture Notifications</Text>
+                                <Text style={styles.optionDescription}>
+                                    Log incoming notifications to this device so you can read back ones
+                                    you missed. Stays local — nothing is sent anywhere.
+                                </Text>
+                            </View>
+                            <Switch
+                                value={captureNotifications}
+                                onValueChange={handleToggleCapture}
+                                trackColor={{ false: Colors.border, true: Colors.primary }}
+                                thumbColor="#FFFFFF"
+                            />
+                        </View>
+
+                        {captureNotifications && notifPermission !== 'authorized' && (
+                            <TouchableOpacity
+                                style={styles.permissionRow}
+                                onPress={() => NotificationListener.requestPermission()}
+                            >
+                                <Ionicons name="alert-circle-outline" size={18} color={Colors.accent} />
+                                <Text style={styles.permissionText}>
+                                    Notification access not granted — tap to open settings
+                                </Text>
+                            </TouchableOpacity>
+                        )}
+
+                        <TouchableOpacity style={styles.linkRow} onPress={onViewNotifications}>
+                            <Text style={styles.linkText}>View captured notifications</Text>
+                            <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
+                        </TouchableOpacity>
+                    </View>
+                )}
+
                 {/* About */}
                 <View style={styles.section}>
                     <Text style={styles.sectionTitle}>About</Text>
@@ -265,6 +350,30 @@ const styles = StyleSheet.create({
         fontSize: Typography.sizes.sm,
         color: Colors.textSecondary,
         marginTop: 2,
+    },
+    permissionRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: Spacing.sm,
+    },
+    permissionText: {
+        flex: 1,
+        marginLeft: Spacing.sm,
+        fontSize: Typography.sizes.sm,
+        color: Colors.accent,
+    },
+    linkRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingVertical: Spacing.md,
+        borderTopWidth: 1,
+        borderTopColor: Colors.border,
+    },
+    linkText: {
+        fontSize: Typography.sizes.md,
+        color: Colors.text,
+        fontWeight: Typography.weights.medium,
     },
     cameraToggle: {
         flexDirection: 'row',

@@ -49,6 +49,14 @@ export interface CallHistoryItem {
     duration: number;
 }
 
+export interface CapturedNotification {
+    id: string;
+    app: string;
+    title: string;
+    text: string;
+    time: number;
+}
+
 export interface AppSettings {
     appLockEnabled: boolean;
     appPassword?: string;

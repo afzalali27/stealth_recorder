@@ -10,6 +10,7 @@ import RecordingsScreen from './src/screens/RecordingsScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import LogsScreen from './src/screens/LogsScreen';
 import ContactsScreen from './src/screens/ContactsScreen';
+import NotificationsScreen from './src/screens/NotificationsScreen';
 import { saveRecording, openFile } from './src/services/StorageService';
 import { loadSettings, AppSettings, DEFAULT_SETTINGS } from './src/services/SettingsManager';
 import { Colors, Typography, Spacing, BorderRadius } from './src/constants/styles';
@@ -27,6 +28,7 @@ export type RootStackParamList = {
     Settings: undefined;
     Logs: undefined;
     Contacts: { prefillNumber?: string } | undefined;
+    Notifications: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -192,6 +194,16 @@ export default function App() {
                                     refreshSettings();
                                     props.navigation.goBack();
                                 }}
+                                onViewNotifications={() => props.navigation.navigate('Notifications')}
+                            />
+                        )}
+                    </Stack.Screen>
+
+                    <Stack.Screen name="Notifications">
+                        {(props) => (
+                            <NotificationsScreen
+                                {...props}
+                                onBack={() => props.navigation.goBack()}
                             />
                         )}
                     </Stack.Screen>
