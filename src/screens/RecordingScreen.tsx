@@ -51,6 +51,7 @@ export default function RecordingScreen({
     const [duration, setDuration] = useState(0);
     const [isRecording, setIsRecording] = useState(false);
     const [zoomLevel, setZoomLevel] = useState(0);
+    const [beepOn, setBeepOn] = useState(true);
 
     const finalizeComplete = useCallback(
         (uri: string, durationMsFromNative?: number) => {
@@ -87,8 +88,10 @@ export default function RecordingScreen({
         };
     }, []);
 
-    // Ringback / audio cleanup on unmount.
+    // Start the ringback immediately so it sounds like a real outgoing call that's
+    // dialing, and keep it looping until the call ends or the user stops it.
     useEffect(() => {
+        setCallBeepLoop(true);
         return () => {
             stopCallBeep();
             unloadCallBeep();
@@ -205,8 +208,10 @@ export default function RecordingScreen({
         setCurrentView((prev) => (prev === 'fake-call' ? 'camera-preview' : 'fake-call'));
     };
 
-    const handleToggleSpeakerTone = async (enabled: boolean) => {
-        await setCallBeepLoop(enabled);
+    const handleToggleBeep = async () => {
+        const next = !beepOn;
+        setBeepOn(next);
+        await setCallBeepLoop(next);
     };
 
     const handleToggleFlash = () => {
@@ -257,7 +262,8 @@ export default function RecordingScreen({
                     onEndCall={stopRecording}
                     onToggleFlash={handleToggleFlash}
                     onToggleView={useNativeRecorder ? undefined : handleToggleView}
-                    onToggleSpeakerTone={handleToggleSpeakerTone}
+                    beepOn={beepOn}
+                    onToggleBeep={handleToggleBeep}
                     onZoomIn={handleZoomIn}
                     onZoomOut={handleZoomOut}
                     flashEnabled={flashEnabled}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
     View,
     Text,
@@ -16,7 +16,10 @@ interface FakeCallInterfaceProps {
     onEndCall: () => void;
     onToggleFlash: () => void;
     onToggleView?: () => void;
-    onToggleSpeakerTone: (enabled: boolean) => void;
+    /** Whether the ringback beep is currently playing. */
+    beepOn: boolean;
+    /** Start/stop the ringback beep (wired to the "Mute" button). */
+    onToggleBeep: () => void;
     onZoomIn: () => void;
     onZoomOut: () => void;
     flashEnabled: boolean;
@@ -29,22 +32,19 @@ export default function FakeCallInterface({
     onEndCall,
     onToggleFlash,
     onToggleView,
-    onToggleSpeakerTone,
+    beepOn,
+    onToggleBeep,
     onZoomIn,
     onZoomOut,
     flashEnabled,
 }: FakeCallInterfaceProps) {
     const { width } = useWindowDimensions();
-    const [muted, setMuted] = useState(false);
     const [speakerOn, setSpeakerOn] = useState(false);
     const [keypadVisible, setKeypadVisible] = useState(false);
     const [holdActive, setHoldActive] = useState(false);
 
-    useEffect(() => {
-        return () => {
-            onToggleSpeakerTone(false);
-        };
-    }, [onToggleSpeakerTone]);
+    // The "Mute" button stops/starts the ringback beep; muted == beep silenced.
+    const muted = !beepOn;
 
     const formatDuration = (seconds: number): string => {
         const mins = Math.floor(seconds / 60);
@@ -84,7 +84,7 @@ export default function FakeCallInterface({
                 <View style={styles.buttonRow}>
                     <TouchableOpacity
                         style={[styles.secondaryButton, { width: buttonWidth }, muted && styles.activeButton]}
-                        onPress={() => setMuted((prev) => !prev)}
+                        onPress={onToggleBeep}
                         activeOpacity={0.75}
                     >
                         <Ionicons
@@ -110,11 +110,7 @@ export default function FakeCallInterface({
 
                     <TouchableOpacity
                         style={[styles.secondaryButton, { width: buttonWidth }, speakerOn && styles.activeButton]}
-                        onPress={() => {
-                            const next = !speakerOn;
-                            setSpeakerOn(next);
-                            onToggleSpeakerTone(next);
-                        }}
+                        onPress={() => setSpeakerOn((prev) => !prev)}
                         activeOpacity={0.75}
                     >
                         <Ionicons

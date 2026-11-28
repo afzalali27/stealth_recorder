@@ -368,9 +368,8 @@ export default function HomeScreen({
 
                 {/* Call row */}
                 <View style={styles.callRow}>
-                    <TouchableOpacity style={styles.sideButton} onPress={() => onOpenContacts()}>
-                        <Ionicons name="person-add-outline" size={24} color={Colors.textSecondary} />
-                    </TouchableOpacity>
+                    {/* Spacer keeps the call button centered; contacts live in the bottom nav. */}
+                    <View style={styles.sideButton} />
 
                     <TouchableOpacity style={styles.callButton} onPress={handleDialerCall} activeOpacity={0.85}>
                         <Ionicons name="call" size={30} color="#fff" />
