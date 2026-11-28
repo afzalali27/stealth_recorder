@@ -13,7 +13,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import * as SecureStore from 'expo-secure-store';
 import { STORAGE_KEYS, saveSetting, loadSettings as loadFromManager } from '../services/SettingsManager';
 import { Colors, Typography, Spacing, BorderRadius, Layout } from '../constants/styles';
 
@@ -21,15 +20,11 @@ interface SettingsScreenProps {
     onBack: () => void;
 }
 
-
-
 export default function SettingsScreen({ onBack }: SettingsScreenProps) {
     const [callerName, setCallerName] = useState('Unknown Caller');
     const [callerNumber, setCallerNumber] = useState('+1 (555) 123-4567');
     const [defaultCamera, setDefaultCamera] = useState<'front' | 'back'>('back');
     const [appLockEnabled, setAppLockEnabled] = useState(false);
-    const [password, setPassword] = useState('');
-    const [confirmPassword, setConfirmPassword] = useState('');
 
     useEffect(() => {
         loadSettings();
@@ -42,9 +37,6 @@ export default function SettingsScreen({ onBack }: SettingsScreenProps) {
             setCallerNumber(settings.callerNumber);
             setDefaultCamera(settings.defaultCamera);
             setAppLockEnabled(settings.appLockEnabled);
-
-            const savedPassword = await SecureStore.getItemAsync(STORAGE_KEYS.APP_PASSWORD);
-            if (savedPassword) setPassword(savedPassword);
         } catch (error) {
             console.error('Error loading settings:', error);
         }
@@ -263,11 +255,6 @@ const styles = StyleSheet.create({
         paddingVertical: Spacing.md,
         borderBottomWidth: 1,
         borderBottomColor: Colors.border,
-    },
-    separator: {
-        height: 1,
-        backgroundColor: Colors.border,
-        marginVertical: Spacing.xs,
     },
     optionLabel: {
         fontSize: Typography.sizes.md,

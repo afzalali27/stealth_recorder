@@ -8,6 +8,7 @@ import {
     Image,
     Dimensions,
     Alert,
+    ActivityIndicator,
     RefreshControl,
     ToastAndroid,
     Platform,
@@ -15,7 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Typography, Spacing, BorderRadius, Layout } from '../constants/styles';
+import { Colors, Typography, Spacing, BorderRadius } from '../constants/styles';
 import { VideoFile } from '../types';
 import {
     listPhotos,
@@ -115,7 +116,7 @@ export default function PhotosScreen({ onBack }: PhotosScreenProps) {
                             if (Platform.OS === 'android') {
                                 ToastAndroid.show(`${idsToDelete.length} photos deleted`, ToastAndroid.SHORT);
                             }
-                        } catch (error) {
+                        } catch {
                             Alert.alert('Error', 'Failed to delete some photos');
                         }
                     },
@@ -237,7 +238,11 @@ export default function PhotosScreen({ onBack }: PhotosScreenProps) {
                 )}
             </View>
 
-            {photos.length === 0 ? (
+            {loading ? (
+                <View style={styles.emptyContainer}>
+                    <ActivityIndicator size="large" color={Colors.primary} />
+                </View>
+            ) : photos.length === 0 ? (
                 <View style={styles.emptyContainer}>
                     <Ionicons name="images-outline" size={80} color={Colors.textSecondary} />
                     <Text style={styles.emptyText}>No photos yet</Text>

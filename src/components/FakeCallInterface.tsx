@@ -88,7 +88,7 @@ export default function FakeCallInterface({
                         activeOpacity={0.75}
                     >
                         <Ionicons
-                            name={muted ? 'mic-off' : 'mic-off-outline'}
+                            name={muted ? 'mic-off' : 'mic-outline'}
                             size={26}
                             color={muted ? Colors.callAccent : Colors.callText}
                         />

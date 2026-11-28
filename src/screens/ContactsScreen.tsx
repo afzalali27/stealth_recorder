@@ -91,6 +91,7 @@ export default function ContactsScreen({ onBack, onDial, prefillNumber }: Contac
                 style: 'destructive',
                 onPress: async () => {
                     await deleteContact(contact.id);
+                    setModalVisible(false);
                     await load();
                 },
             },
@@ -99,6 +100,7 @@ export default function ContactsScreen({ onBack, onDial, prefillNumber }: Contac
 
     const handleSetDefault = async (contact: Contact) => {
         await setDefaultContact(contact.id);
+        setModalVisible(false);
         await load();
     };
 
@@ -184,6 +186,27 @@ export default function ContactsScreen({ onBack, onDial, prefillNumber }: Contac
                             onChangeText={setFormNumber}
                             keyboardType="phone-pad"
                         />
+                        {editingContact && (
+                            <View style={styles.modalManageRow}>
+                                {!editingContact.isDefault && (
+                                    <TouchableOpacity
+                                        style={styles.manageBtn}
+                                        onPress={() => handleSetDefault(editingContact)}
+                                    >
+                                        <Ionicons name="star-outline" size={18} color={Colors.batBlue} />
+                                        <Text style={styles.manageText}>Set default</Text>
+                                    </TouchableOpacity>
+                                )}
+                                <TouchableOpacity
+                                    style={styles.manageBtn}
+                                    onPress={() => handleDelete(editingContact)}
+                                >
+                                    <Ionicons name="trash-outline" size={18} color={Colors.error} />
+                                    <Text style={[styles.manageText, { color: Colors.error }]}>Delete</Text>
+                                </TouchableOpacity>
+                            </View>
+                        )}
+
                         <View style={styles.modalActions}>
                             <TouchableOpacity style={styles.cancelBtn} onPress={() => setModalVisible(false)}>
                                 <Text style={styles.cancelText}>Cancel</Text>
@@ -320,6 +343,24 @@ const styles = StyleSheet.create({
         color: Colors.text,
         fontSize: Typography.sizes.md,
         marginBottom: Spacing.md,
+    },
+    modalManageRow: {
+        flexDirection: 'row',
+        justifyContent: 'flex-start',
+        marginBottom: Spacing.sm,
+        marginTop: -Spacing.xs,
+        gap: Spacing.lg,
+    },
+    manageBtn: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: Spacing.sm,
+    },
+    manageText: {
+        color: Colors.batBlue,
+        fontSize: Typography.sizes.sm,
+        fontWeight: Typography.weights.medium,
+        marginLeft: 6,
     },
     modalActions: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: Spacing.sm },
     cancelBtn: { paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, marginRight: Spacing.sm },

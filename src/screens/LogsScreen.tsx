@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { BorderRadius, Colors, Spacing, Typography } from '../constants/styles';
+import { Colors, Spacing, Typography } from '../constants/styles';
 import { clearCallHistory, getCallHistory } from '../services/CallHistoryService';
 import { CallHistoryItem } from '../types';
 import { formatDuration } from '../services/StorageService';
@@ -28,9 +28,19 @@ const LogsScreen = ({ navigation, onBack, onDialNumber, onViewDetails }: LogsScr
         setLoading(false);
     };
 
-    const clearLogs = async () => {
-        await clearCallHistory();
-        await loadHistory();
+    const clearLogs = () => {
+        if (history.length === 0) return;
+        Alert.alert('Clear Call Logs', 'Delete all logged calls? This cannot be undone.', [
+            { text: 'Cancel', style: 'cancel' },
+            {
+                text: 'Clear',
+                style: 'destructive',
+                onPress: async () => {
+                    await clearCallHistory();
+                    await loadHistory();
+                },
+            },
+        ]);
     };
 
     const handleBack = () => {
@@ -85,7 +95,16 @@ const LogsScreen = ({ navigation, onBack, onDialNumber, onViewDetails }: LogsScr
                             <View style={styles.logInfo}>
                                 <Text style={styles.logName}>{item.callerName}</Text>
                                 <Text style={styles.logNumber}>{item.callerNumber}</Text>
-                                <Text style={styles.logTime}>{formatStamp(item.startedAt)}</Text>
+                                <View style={styles.logMetaRow}>
+                                    <Text style={styles.logTime}>{formatStamp(item.startedAt)}</Text>
+                                    {item.duration > 0 && (
+                                        <>
+                                            <Text style={styles.logMetaDot}>•</Text>
+                                            <Ionicons name="call-outline" size={11} color={Colors.textSecondary} />
+                                            <Text style={[styles.logTime, { marginLeft: 3 }]}>{formatDuration(item.duration)}</Text>
+                                        </>
+                                    )}
+                                </View>
                             </View>
 
                             <TouchableOpacity 
@@ -188,9 +207,18 @@ const styles = StyleSheet.create({
         fontSize: Typography.sizes.sm,
         marginBottom: 2,
     },
+    logMetaRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
     logTime: {
         color: Colors.textSecondary,
         fontSize: Typography.sizes.xs,
+    },
+    logMetaDot: {
+        color: Colors.textSecondary,
+        fontSize: Typography.sizes.xs,
+        marginHorizontal: 6,
     },
     infoButton: {
         padding: Spacing.sm,

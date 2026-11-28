@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
     Alert,
     FlatList,
@@ -24,7 +24,6 @@ import {
     openFile,
     formatFileSize,
     formatDuration,
-    getStorageStats,
     saveRecordingDuration,
 } from '../services/StorageService';
 
@@ -42,6 +41,10 @@ export default function RecordingsScreen({
     const [storageStats, setStorageStats] = useState({ totalSize: 0, fileCount: 0 });
     const [thumbnails, setThumbnails] = useState<Record<string, string>>({});
     const [durations, setDurations] = useState<Record<string, number>>({});
+    // Refs mirror the caches so loadRecordings can read the latest values without
+    // depending on state (which would re-trigger the effect / churn on refresh).
+    const thumbnailsRef = useRef<Record<string, string>>({});
+    const durationsRef = useRef<Record<string, number>>({});
 
     useEffect(() => {
         loadRecordings();
@@ -50,12 +53,21 @@ export default function RecordingsScreen({
     const loadRecordings = async () => {
         try {
             const files = await listRecordings();
-            const stats = await getStorageStats();
             setRecordings(files);
-            setStorageStats(stats);
+            // Stats come from the files we already scanned — no second disk pass.
+            setStorageStats({
+                fileCount: files.length,
+                totalSize: files.reduce((sum, f) => sum + f.size, 0),
+            });
+
+            // Only generate thumbnails for files we haven't rendered yet, so a
+            // pull-to-refresh doesn't re-decode every existing video.
+            const existingThumbs = thumbnailsRef.current;
+            const existingDurations = durationsRef.current;
+            const pending = files.filter((f) => !existingThumbs[f.id]);
 
             const thumbResults = await Promise.all(
-                files.map(async (file) => {
+                pending.map(async (file) => {
                     try {
                         const result = await VideoThumbnails.getThumbnailAsync(file.uri, {
                             time: 1000,
@@ -64,29 +76,33 @@ export default function RecordingsScreen({
                         // expo-video-thumbnails returns duration in ms on some platforms
                         const rawDuration = (result as { duration?: number }).duration;
                         const durationSec = rawDuration ? Math.round(rawDuration / 1000) : 0;
-                        return { id: file.id, filename: file.id, uri: result.uri, durationSec } as const;
+                        return { id: file.id, uri: result.uri, durationSec } as const;
                     } catch {
-                        return { id: file.id, filename: file.id, uri: '', durationSec: 0 } as const;
+                        return { id: file.id, uri: '', durationSec: 0 } as const;
                     }
                 })
             );
 
-            const newThumbnails: Record<string, string> = {};
+            const newThumbnails: Record<string, string> = { ...existingThumbs };
             const newDurations: Record<string, number> = {};
+
+            // Carry over durations we already know for existing files.
+            for (const file of files) {
+                newDurations[file.id] = existingDurations[file.id] ?? file.duration ?? 0;
+            }
 
             for (const r of thumbResults) {
                 if (r.uri) newThumbnails[r.id] = r.uri;
-                // Use thumbnail-derived duration if stored duration is 0
-                const storedFile = files.find((f) => f.id === r.id);
-                const storedDuration = storedFile?.duration ?? 0;
+                // Use thumbnail-derived duration if stored duration is 0.
+                const storedDuration = files.find((f) => f.id === r.id)?.duration ?? 0;
                 if (r.durationSec > 0 && storedDuration === 0) {
                     newDurations[r.id] = r.durationSec;
-                    await saveRecordingDuration(r.filename, r.durationSec);
-                } else {
-                    newDurations[r.id] = storedDuration;
+                    await saveRecordingDuration(r.id, r.durationSec);
                 }
             }
 
+            thumbnailsRef.current = newThumbnails;
+            durationsRef.current = newDurations;
             setThumbnails(newThumbnails);
             setDurations(newDurations);
         } catch (error) {
@@ -113,7 +129,7 @@ export default function RecordingsScreen({
                             if (Platform.OS === 'android') {
                                 ToastAndroid.show('Recording deleted', ToastAndroid.SHORT);
                             }
-                        } catch (error) {
+                        } catch {
                             if (Platform.OS === 'android') {
                                 ToastAndroid.show('Failed to delete recording', ToastAndroid.LONG);
                             } else {

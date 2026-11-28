@@ -45,14 +45,14 @@ export default function App() {
         setSettings(loaded);
 
         if (loaded.appLockEnabled) {
-            authenticate(loaded);
+            authenticate();
         } else {
             setIsAuthenticated(true);
         }
         setAppReady(true);
     };
 
-    const authenticate = async (currentSettings?: AppSettings) => {
+    const authenticate = async () => {
         try {
             const hasHardware = await LocalAuthentication.hasHardwareAsync();
             const isEnrolled = await LocalAuthentication.isEnrolledAsync();
@@ -71,7 +71,7 @@ export default function App() {
                 setIsAuthenticated(true);
             } else {
                 Alert.alert('Authentication Failed', 'Please try again.', [
-                    { text: 'Retry', onPress: () => authenticate(currentSettings) },
+                    { text: 'Retry', onPress: () => authenticate() },
                 ]);
             }
         } catch (error) {

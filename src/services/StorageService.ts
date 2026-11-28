@@ -145,16 +145,9 @@ export async function openFile(uri: string): Promise<void> {
 
 export async function openDirectory(): Promise<void> {
     try {
-        if (Platform.OS === 'android') {
-            const dirInfo = await FileSystem.getInfoAsync(RECORDINGS_DIR);
-            if (dirInfo.exists) {
-                await Sharing.shareAsync(RECORDINGS_DIR);
-            }
-        } else {
-            const dirInfo = await FileSystem.getInfoAsync(RECORDINGS_DIR);
-            if (dirInfo.exists) {
-                await Sharing.shareAsync(RECORDINGS_DIR);
-            }
+        const dirInfo = await FileSystem.getInfoAsync(RECORDINGS_DIR);
+        if (dirInfo.exists) {
+            await Sharing.shareAsync(RECORDINGS_DIR);
         }
     } catch (error) {
         console.error('Error opening directory:', error);
